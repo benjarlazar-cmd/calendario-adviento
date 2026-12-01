@@ -97,7 +97,40 @@ function showGift(day,preview){let g=gifts[day-1];if(!preview&&!unlocked(day))re
 function closeGift(){$("modal").classList.remove("show");$("modalAudio").pause()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function initAdmin(){if(!ADMIN_MODE)return;$("adminPanel").style.display="block";$("letterScreen").style.display="none";$("calendar").style.display="none";for(let i=1;i<=24;i++){let o=document.createElement("option");o.value=i;o.textContent="Día "+i;$("daySelect").appendChild(o)}if(!ready())return;client.auth.getSession().then(({data})=>{if(data.session){currentUser=data.session.user;afterLogin()} });}
-async function signUp(){if(!ready())return;let email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8){setStatus("Escribe tu correo y una contraseña de al menos 8 caracteres.");return}let {data,error}=await client.auth.signUp({email,password});if(error){setStatus(error.message);return}if(data.session){currentUser=data.session.user;await createCalendar()}else setStatus("Revisa tu correo para confirmar la cuenta. Después vuelve a esta página e inicia sesión.")}
+
+async function signUp() {
+  if (!ready()) return;
+
+  let email = $("email").value.trim();
+  let password = $("password").value;
+
+  if (!email || password.length < 8) {
+    setStatus("Escribe tu correo y una contraseña de al menos 8 caracteres.");
+    return;
+  }
+
+  let { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo:
+        location.origin + location.pathname + "?admin=1"
+    }
+  });
+
+  if (error) {
+    setStatus(error.message);
+    return;
+  }
+
+  if (data.session) {
+    currentUser = data.session.user;
+    await createCalendar();
+  } else {
+    setStatus("Revisa tu Gmail para confirmar tu cuenta. Después podrás entrar al espacio privado.");
+  }
+}
+
 async function signIn(){if(!ready())return;let {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){setStatus(error.message);return}currentUser=data.user;await afterLogin()}
 async function afterLogin(){ $("authBox").classList.add("hidden");$("editBox").classList.remove("hidden");$("accountStatus").textContent="Sesión iniciada: "+currentUser.email;let {data,error}=await client.from("advent_calendars").select("*").eq("owner_id",currentUser.id).maybeSingle();if(error){setStatus(error.message);return}if(!data){await createCalendar();return}calendarRow=data;gifts=data.gifts;loadDay();setStatus("Calendario listo. Enlace para ella: "+location.origin+location.pathname+"?id="+data.slug)}
 async function createCalendar(){let slug=CALENDAR_ID==="elige-un-identificador-secreto"?"carta-"+Math.random().toString(36).slice(2,10):CALENDAR_ID;let {data,error}=await client.from("advent_calendars").insert({owner_id:currentUser.id,slug,gifts}).select().single();if(error){setStatus(error.message);return}calendarRow=data;setStatus("¡Calendario creado! Enlace para ella: "+location.origin+location.pathname+"?id="+slug);$("authBox").classList.add("hidden");$("editBox").classList.remove("hidden");$("accountStatus").textContent="Sesión iniciada: "+currentUser.email;loadDay()}
