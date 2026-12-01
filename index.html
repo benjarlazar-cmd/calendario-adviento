@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8eee8"><title>Una carta para ti</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--paper:#fbf5ec;--ink:#30252a;--rose:#6f263b;--gold:#a77a43;--line:#c9ad7a}
+*{box-sizing:border-box}body{margin:0;padding:18px 14px 45px;background:radial-gradient(circle at top,#54303b,#241b20 72%,#171316);font-family:Georgia,serif;color:#f7eee5}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{max-width:820px;margin:auto}
+.letter-screen{min-height:calc(100vh - 65px);display:grid;place-items:center}.envelope{width:min(100%,470px);text-align:center;cursor:pointer}
+.letter{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:42px 28px 36px;box-shadow:0 18px 55px #8b645322;transform:rotate(-1deg)}
+.small{font:11px Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(32px,8vw,47px);font-weight:normal;line-height:1.1;margin:20px 0 14px}.intro{font-size:17px;line-height:1.7;color:#806d65;max-width:350px;margin:auto}
+.seal{width:58px;height:58px;border-radius:50%;background:var(--rose);color:white;display:grid;place-items:center;font-size:25px;margin:26px auto 0}.hint{font:12px Arial,sans-serif;letter-spacing:1.5px;color:var(--gold);margin-top:20px}
+#calendar{display:none}header{text-align:center;padding:12px 8px 24px}header h1{font-size:clamp(30px,7vw,42px);margin:12px 0}header p{font-size:16px;line-height:1.6;color:#806d65;max-width:540px;margin:auto}
+.toolbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px auto 18px}
+.btn,.primary{border:1px solid #d9b8ad;border-radius:24px;padding:10px 16px;background:#fbf5ec;color:var(--rose);font:12px Arial,sans-serif}
+.primary{background:var(--rose);color:white;border-color:var(--rose)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:680px;margin:auto}
+.gift{min-height:118px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#fffaf2,#eee1d0);padding:12px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--ink)}
+.gift:disabled{cursor:not-allowed;opacity:.58;background:#eee5e0}.gift.opened{border-color:#d8b7a8;background:#f6eadb}.num{font:12px Arial,sans-serif;letter-spacing:1px;color:var(--gold)}.ico{font-size:29px}.lbl{font:12px Arial,sans-serif}
+.note{text-align:center;font:12px Arial,sans-serif;color:#c8b3a8;line-height:1.6;margin:22px auto}
+.modal{position:fixed;inset:0;background:#171116dd;display:none;place-items:center;padding:16px;z-index:5}.modal.show{display:grid}
+.modalcard{width:min(100%,470px);max-height:90vh;overflow:auto;background:var(--paper);border-radius:15px;padding:30px 24px;text-align:center;color:var(--ink)}
+.modalcard h2{font-size:28px;font-weight:normal;margin:12px 0}.modalcard p{font-size:17px;line-height:1.75;color:#806d65;white-space:pre-wrap}
+.modalimg{max-width:100%;max-height:340px;object-fit:contain;border-radius:10px;margin:12px auto;display:none}
+.coupon{border:1px dashed var(--rose);border-radius:12px;padding:16px;margin:14px 0;background:#fff5f1}.coupon strong{display:block;font-size:21px;color:var(--gold);margin-bottom:6px}
+.close{border:1px solid #d9b8ad;background:transparent;color:var(--gold);border-radius:24px;padding:10px 22px;margin-top:12px}
+.panel{display:none;max-width:680px;margin:24px auto;background:#fffaf5;color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:20px}
+.panel h2{font-weight:normal;margin-top:0}.panel p{font:13px Arial,sans-serif;color:#806d65;line-height:1.5}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font:12px Arial,sans-serif;color:#806d65}
+.field input,.field textarea,.field select{width:100%;border:1px solid #e2cfc5;border-radius:8px;background:white;padding:10px;color:var(--ink);font:14px Arial,sans-serif}
+.field textarea{min-height:110px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hidden{display:none!important}footer{text-align:center;color:#a38e84;font:11px Arial,sans-serif;margin-top:30px}
+.status{font:12px Arial,sans-serif;color:#806d65;white-space:pre-wrap}.danger{color:#9b273e}
+@media(max-width:440px){.grid{gap:8px}.gift{min-height:100px}.ico{font-size:25px}.lbl{font-size:11px}.row{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<section class="letter-screen" id="letterScreen"><div class="envelope" onclick="openLetter()">
+<div class="letter"><div class="small">Una sorpresa para ti</div><h1>Para alguien<br>muy especial</h1>
+<p class="intro">Preparé algo para acompañarte durante los días de diciembre. Abre esta carta y descubre lo que te espera.</p>
+<div class="seal">♥</div><div class="hint">Toca para abrir</div></div></div></section>
+<section id="calendar"><header><div class="small">Diciembre · 24 sorpresas</div><h1>Un regalo para cada día</h1>
+<p>Cada casilla se abrirá cuando llegue su día. Hay cartas, personajes, recuerdos y pequeñas sorpresas. ♥</p></header>
+<div class="toolbar"><button class="btn" onclick="backToLetter()">← Volver a la carta</button></div>
+<div class="grid" id="giftGrid"></div><p class="note" id="dateNote">Los regalos se desbloquean del 1 al 24 de diciembre.</p>
+<footer>HECHO CON CARIÑO · ♥</footer></section>
+<section class="panel" id="adminPanel">
+<h2>Tu espacio privado</h2><p>Solo tú puedes entrar aquí. Los cambios se guardan en internet y aparecen en el enlace público.</p>
+<div id="authBox">
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" autocomplete="email"></div>
+<div class="field"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password"></div>
+<div class="actions"><button class="primary" onclick="signIn()">Iniciar sesión</button><button class="btn" onclick="signUp()">Crear mi cuenta</button></div>
+</div>
+<div id="editBox" class="hidden">
+<div class="status" id="accountStatus"></div>
+<div class="row">
+<div class="field"><label>Día</label><select id="daySelect" onchange="loadDay()"></select></div>
+<div class="field"><label>Tipo de regalo</label><select id="typeSelect"><option value="letter">Carta / mensaje</option><option value="character">Personaje de libro</option><option value="photo">Foto / recuerdo</option><option value="coupon">Cupón</option><option value="music">Música / audio</option><option value="surprise">Sorpresa libre</option></select></div>
+</div>
+<div class="field"><label>Título</label><input id="titleInput" maxlength="80" placeholder="Ej. Una carta para ti"></div>
+<div class="field"><label>Personaje / libro (opcional)</label><input id="characterInput" placeholder="Ej. Xaden — Alas de sangre"></div>
+<div class="field"><label>Tu texto o dedicatoria</label><textarea id="textInput" placeholder="Escribe aquí tu carta..."></textarea></div>
+<div class="field"><label>Texto del cupón (opcional)</label><input id="couponInput" placeholder="Ej. Vale por una tarde de películas juntos"></div>
+<div class="field"><label>Enlace de música o video (opcional)</label><input id="linkInput" type="url" placeholder="https://..."></div>
+<div class="field"><label>Foto o audio (máximo 2 MB por archivo)</label><input id="mediaInput" type="file" accept="image/*,audio/*"></div>
+<div class="actions"><button class="primary" onclick="saveGift()">Guardar regalo</button><button class="btn" onclick="previewGift()">Vista previa</button><button class="btn" onclick="clearMedia()">Quitar archivo</button></div>
+<div class="actions"><button class="btn" onclick="signOut()">Cerrar sesión</button></div>
+</div><p class="status" id="status"></p>
+</section>
+</main>
+<div class="modal" id="modal" onclick="if(event.target===this)closeGift()"><div class="modalcard">
+<div class="ico" id="modalIcon">🎁</div><div class="small" id="modalDay">DÍA 1</div><h2 id="modalTitle"></h2>
+<div id="modalCharacter" style="font:12px Arial,sans-serif;color:#a56e73"></div><p id="modalText"></p>
+<div class="coupon hidden" id="modalCoupon"></div><img class="modalimg" id="modalImage" alt="Foto del regalo">
+<audio id="modalAudio" controls class="hidden" style="width:100%;margin:14px 0"></audio>
+<a id="modalLink" class="btn hidden" target="_blank" rel="noopener">Abrir enlace</a>
+<button class="close" onclick="closeGift()">Cerrar regalo</button></div></div>
+<script>
+// 1) Pega aquí los datos públicos de tu proyecto Supabase.
+const SUPABASE_URL = "https://vtgqdsshalgguclqdxbp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_25nhmDo76ob1qRnvRGehdA_ErXjH9C1";
+const CALENDAR_ID = new URLSearchParams(location.search).get("id") || "elige-un-identificador-secreto";
+const ADMIN_MODE = new URLSearchParams(location.search).get("admin") === "1";
+const DEFAULTS = Array.from({length:24},(_,i)=>({type:"surprise",title:["Una notita","Un recordatorio","Una canción","Una pausa","Un recuerdo","Un antojo","Tres cosas","Noche de película","Un cumplido","Día tranquilo","Un pequeño dibujo","Un deseo","Plan sencillo","Gracias","Tu playlist","Unas palabras","Un reto","Un momento de calma","Un momento favorito","Algo que valoro","Sorpresa especial","Un momento para ti","Un mensaje","La última sorpresa"][i],text:"",character:"",coupon:"",link:"",media:"",mediaKind:"",icon:["💌","🌷","🎵","☕","📸","🍬","⭐","🎬","📝","🧸","🎨","💫","🍿","🌻","🎧","📖","🧩","🌙","🍓","💐","🎁","🕯️","❤️","✨"][i]}));
+let gifts=DEFAULTS.map(x=>({...x})), client=null, currentUser=null, calendarRow=null;
+const $=id=>document.getElementById(id);
+function setStatus(s){$("status").textContent=s}
+function ready(){if(SUPABASE_URL.startsWith("PEGA_")||SUPABASE_ANON_KEY.startsWith("PEGA_")){setStatus("Falta configurar Supabase. Sigue el archivo LEEME.txt.");return false}client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return true}
+async function loadCloud(){if(!ready())return;let {data,error}=await client.rpc("get_advent_calendar",{p_slug:CALENDAR_ID});if(error){setStatus(error.message);return}if(!data){setStatus("Todavía no existe este calendario. Entra por el acceso privado y crea tu calendario.");return}calendarRow=data;gifts=Array.isArray(data.gifts)&&data.gifts.length===24?data.gifts:DEFAULTS.map(x=>({...x}));render()}
+function openLetter(){$("letterScreen").style.display="none";$("calendar").style.display="block";window.scrollTo(0,0)}
+function backToLetter(){$("calendar").style.display="none";$("letterScreen").style.display="grid";window.scrollTo(0,0)}
+function unlocked(day){let n=new Date();return n.getMonth()===11&&n.getDate()>=day&&day<=24}
+function render(){$("giftGrid").innerHTML="";gifts.forEach((g,i)=>{let d=i+1,ok=unlocked(d),b=document.createElement("button");b.className="gift";b.disabled=!ok;b.innerHTML=`<span class="num">DÍA ${d}</span><span class="ico">${ok?(g.icon||"🎁"):"🔒"}</span><span class="lbl">${ok?"Abrir regalo":"Aún no"}</span>`;b.onclick=()=>showGift(d,false);$("giftGrid").appendChild(b)});let n=new Date();$("dateNote").textContent=n.getMonth()===11?"Puedes abrir hasta el día "+Math.min(n.getDate(),24)+". Los siguientes se abrirán en su fecha.":"Los regalos se desbloquean del 1 al 24 de diciembre."}
+function showGift(day,preview){let g=gifts[day-1];if(!preview&&!unlocked(day))return;$("modalIcon").textContent=g.icon||"🎁";$("modalDay").textContent="DÍA "+day;$("modalTitle").textContent=g.title||"Una sorpresa";$("modalCharacter").textContent=g.character||"";$("modalText").textContent=g.text||"";$("modalCoupon").classList.toggle("hidden",!g.coupon);$("modalCoupon").innerHTML=g.coupon?"<strong>♥ CUPÓN ESPECIAL ♥</strong>"+esc(g.coupon):"";$("modalImage").style.display=g.mediaKind==="image"?"block":"none";$("modalImage").src=g.mediaKind==="image"?g.media:"";$("modalAudio").classList.toggle("hidden",g.mediaKind!=="audio");$("modalAudio").src=g.mediaKind==="audio"?g.media:"";$("modalLink").classList.toggle("hidden",!g.link);$("modalLink").href=g.link||"#";$("modal").classList.add("show")}
+function closeGift(){$("modal").classList.remove("show");$("modalAudio").pause()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function initAdmin(){if(!ADMIN_MODE)return;$("adminPanel").style.display="block";$("letterScreen").style.display="none";$("calendar").style.display="none";for(let i=1;i<=24;i++){let o=document.createElement("option");o.value=i;o.textContent="Día "+i;$("daySelect").appendChild(o)}if(!ready())return;client.auth.getSession().then(({data})=>{if(data.session){currentUser=data.session.user;afterLogin()} });}
+async function signUp(){if(!ready())return;let email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8){setStatus("Escribe tu correo y una contraseña de al menos 8 caracteres.");return}let {data,error}=await client.auth.signUp({email,password});if(error){setStatus(error.message);return}if(data.session){currentUser=data.session.user;await createCalendar()}else setStatus("Revisa tu correo para confirmar la cuenta. Después vuelve a esta página e inicia sesión.")}
+async function signIn(){if(!ready())return;let {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){setStatus(error.message);return}currentUser=data.user;await afterLogin()}
+async function afterLogin(){ $("authBox").classList.add("hidden");$("editBox").classList.remove("hidden");$("accountStatus").textContent="Sesión iniciada: "+currentUser.email;let {data,error}=await client.from("advent_calendars").select("*").eq("owner_id",currentUser.id).maybeSingle();if(error){setStatus(error.message);return}if(!data){await createCalendar();return}calendarRow=data;gifts=data.gifts;loadDay();setStatus("Calendario listo. Enlace para ella: "+location.origin+location.pathname+"?id="+data.slug)}
+async function createCalendar(){let slug=CALENDAR_ID==="elige-un-identificador-secreto"?"carta-"+Math.random().toString(36).slice(2,10):CALENDAR_ID;let {data,error}=await client.from("advent_calendars").insert({owner_id:currentUser.id,slug,gifts}).select().single();if(error){setStatus(error.message);return}calendarRow=data;setStatus("¡Calendario creado! Enlace para ella: "+location.origin+location.pathname+"?id="+slug);$("authBox").classList.add("hidden");$("editBox").classList.remove("hidden");$("accountStatus").textContent="Sesión iniciada: "+currentUser.email;loadDay()}
+function loadDay(){let g=gifts[Number($("daySelect").value)-1];$("typeSelect").value=g.type||"surprise";$("titleInput").value=g.title||"";$("characterInput").value=g.character||"";$("textInput").value=g.text||"";$("couponInput").value=g.coupon||"";$("linkInput").value=g.link||"";$("mediaInput").value=""}
+async function saveGift(){if(!calendarRow||!currentUser)return;let i=Number($("daySelect").value)-1,g=gifts[i];g.type=$("typeSelect").value;g.title=$("titleInput").value.trim()||"Una sorpresa";g.character=$("characterInput").value.trim();g.text=$("textInput").value;g.coupon=$("couponInput").value.trim();g.link=$("linkInput").value.trim();let f=$("mediaInput").files[0];if(f){if(f.size>2*1024*1024){setStatus("El archivo supera 2 MB. Elige uno más pequeño.");return}let reader=new FileReader();reader.onload=async()=>{g.media=reader.result;g.mediaKind=f.type.startsWith("image/")?"image":f.type.startsWith("audio/")?"audio":"";await persistCloud()};reader.readAsDataURL(f)}else await persistCloud()}
+async function persistCloud(){let {error}=await client.from("advent_calendars").update({gifts,updated_at:new Date().toISOString()}).eq("id",calendarRow.id);if(error){setStatus("No se pudo guardar: "+error.message);return}setStatus("¡Guardado en la nube! El enlace público ya muestra este cambio.");}
+function clearMedia(){let g=gifts[Number($("daySelect").value)-1];g.media="";g.mediaKind="";$("mediaInput").value="";persistCloud()}
+function previewGift(){let i=Number($("daySelect").value)-1,g=gifts[i];g.type=$("typeSelect").value;g.title=$("titleInput").value;g.character=$("characterInput").value;g.text=$("textInput").value;g.coupon=$("couponInput").value;g.link=$("linkInput").value;showGift(i+1,true)}
+async function signOut(){if(client)await client.auth.signOut();location.href=location.pathname+"?id="+CALENDAR_ID}
+if(ADMIN_MODE)initAdmin();else{loadCloud();$("adminPanel").style.display="none"}
+</script></body></html>
