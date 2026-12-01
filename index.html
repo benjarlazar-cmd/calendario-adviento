@@ -88,7 +88,34 @@ let gifts=DEFAULTS.map(x=>({...x})), client=null, currentUser=null, calendarRow=
 const $=id=>document.getElementById(id);
 function setStatus(s){$("status").textContent=s}
 function ready(){if(SUPABASE_URL.startsWith("PEGA_")||SUPABASE_ANON_KEY.startsWith("PEGA_")){setStatus("Falta configurar Supabase. Sigue el archivo LEEME.txt.");return false}client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return true}
-async function loadCloud(){if(!ready())return;let {data,error}=await client.rpc("get_advent_calendar",{p_slug:CALENDAR_ID});if(error){setStatus(error.message);return}if(!data){setStatus("Todavía no existe este calendario. Entra por el acceso privado y crea tu calendario.");return}calendarRow=data;gifts=Array.isArray(data.gifts)&&data.gifts.length===24?data.gifts:DEFAULTS.map(x=>({...x}));render()}
+async function loadCloud(){
+  if(!ready())return;
+
+  const {data,error}=await client.rpc(
+    "get_advent_calendar",
+    {p_slug:CALENDAR_ID}
+  );
+
+  if(error){
+    setStatus("Error al cargar el calendario: "+error.message);
+    return;
+  }
+
+  const row=Array.isArray(data)?data[0]:data;
+
+  if(!row){
+    setStatus("No se encontró este calendario.");
+    return;
+  }
+
+  calendarRow=row;
+
+  gifts=Array.isArray(row.gifts)&&row.gifts.length===24
+    ? row.gifts
+    : DEFAULTS.map(x=>({...x}));
+
+  render();
+}
 function openLetter(){$("letterScreen").style.display="none";$("calendar").style.display="block";window.scrollTo(0,0)}
 function backToLetter(){$("calendar").style.display="none";$("letterScreen").style.display="grid";window.scrollTo(0,0)}
 function unlocked(day){let n=new Date();return n.getMonth()===11&&n.getDate()>=day&&day<=24}
